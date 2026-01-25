@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
+import '../database_helper.dart';
+
 import '../models/account.dart';
 import '../models/loan.dart';
 import '../models/card.dart' as model_card;
@@ -11,7 +14,6 @@ import '../widgets/daily_allowance_widget.dart';
 import '../widgets/transfere_page.dart';
 import '../widgets/account_details.dart';
 import '../widgets/card_subsicription.dart';
-
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -26,6 +28,7 @@ class _HomePageState extends State<HomePage> {
   late Future<List<model_card.Card>> _cardsFuture;
   late Future<List<Deposits>> _depositsFuture;
 
+  // --- LOGOUT LOGIC ---
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -38,13 +41,13 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                 IconTheme(
-                   data: const IconThemeData(
-                   color: Color(0xFF5EEAD4),
-                   size: 42,
-          ),
-                   child: const Icon(Icons.logout_rounded),
-                 ),
+                IconTheme(
+                  data: const IconThemeData(
+                    color: Color(0xFF5EEAD4),
+                    size: 42,
+                  ),
+                  child: const Icon(Icons.logout_rounded),
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'Logout',
@@ -96,7 +99,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   @override
   void initState() {
     super.initState();
@@ -106,6 +108,7 @@ class _HomePageState extends State<HomePage> {
     _depositsFuture = fetchDeposits();
   }
 
+  // --- UPDATED FETCH ACCOUNTS (WITH OFFLINE SYNC) ---
   Future<List<Account>> fetchAccounts() async {
     try {
       final response = await http.get(
@@ -113,14 +116,29 @@ class _HomePageState extends State<HomePage> {
       );
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
-        return data.map((e) => Account.fromJson(e)).toList();
+        List<Account> accounts = data.map((e) => Account.fromJson(e)).toList();
+
+        // SAVE TO LOCAL DB
+        for (var acc in accounts) {
+          await DatabaseHelper.instance.insertData('accounts', {
+            'accId': acc.accId,
+            'accountType': acc.accountType,
+            'accountNickname': acc.accountNickname,
+            'bankName': acc.bankName,
+            'balance': acc.balance,
+          });
+        }
+        return accounts;
       }
       throw Exception('Server Error');
     } catch (e) {
-      throw Exception('Connection Failed');
+      // FALLBACK: LOAD FROM LOCAL DB
+      debugPrint("API Error: Fetching local accounts...");
+      return await DatabaseHelper.instance.getLocalAccounts();
     }
   }
 
+  // --- UPDATED FETCH LOANS (WITH OFFLINE SYNC) ---
   Future<List<Loan>> fetchLoans() async {
     try {
       final response = await http.get(
@@ -128,14 +146,29 @@ class _HomePageState extends State<HomePage> {
       );
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
-        return data.map((e) => Loan.fromJson(e)).toList();
+        List<Loan> loans = data.map((e) => Loan.fromJson(e)).toList();
+
+        // SAVE TO LOCAL DB
+        for (var loan in loans) {
+          await DatabaseHelper.instance.insertData('loans', {
+            'loanId': loan.loanId,
+            'loanType': loan.loanType,
+            'amount': loan.amount,
+            'remainingAmount': loan.remainingAmount,
+            'bankName': loan.bankname,
+          });
+        }
+        return loans;
       }
       throw Exception('Server Error');
     } catch (e) {
-      throw Exception('Connection Failed');
+      // FALLBACK: LOAD FROM LOCAL DB
+      debugPrint("API Error: Fetching local loans...");
+      return await DatabaseHelper.instance.getLocalLoans();
     }
   }
 
+  // --- UPDATED FETCH CARDS (WITH OFFLINE SYNC) ---
   Future<List<model_card.Card>> fetchCards() async {
     try {
       final response = await http.get(
@@ -143,14 +176,27 @@ class _HomePageState extends State<HomePage> {
       );
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
-        return data.map((e) => model_card.Card.fromJson(e)).toList();
+        List<model_card.Card> cards = data.map((e) => model_card.Card.fromJson(e)).toList();
+
+        // SAVE TO LOCAL DB
+        for (var card in cards) {
+          await DatabaseHelper.instance.insertData('cards', {
+            'cardNumber': card.cardNumber,
+            'cardType': card.cardType,
+            'cardHolderName': card.cardHolderName,
+          });
+        }
+        return cards;
       }
       throw Exception('Server Error');
     } catch (e) {
-      throw Exception('Connection Failed');
+      // FALLBACK: LOAD FROM LOCAL DB
+      debugPrint("API Error: Fetching local cards...");
+      return await DatabaseHelper.instance.getLocalCards();
     }
   }
 
+  // --- UPDATED FETCH DEPOSITS (WITH OFFLINE SYNC) ---
   Future<List<Deposits>> fetchDeposits() async {
     try {
       final response = await http.get(
@@ -158,14 +204,30 @@ class _HomePageState extends State<HomePage> {
       );
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
-        return data.map((e) => Deposits.fromJson(e)).toList();
+        List<Deposits> deposits = data.map((e) => Deposits.fromJson(e)).toList();
+
+        // SAVE TO LOCAL DB
+        for (var deposit in deposits) {
+          await DatabaseHelper.instance.insertData('deposits', {
+            'depositId': deposit.depositId,
+            'depositAmount': deposit.depositAmount,
+            'rate': deposit.rate,
+            'endDate': deposit.endDate,
+            'bankName': deposit.bankName,
+            'depositAccountNumber': deposit.depositAccountNumber,
+          });
+        }
+        return deposits;
       }
       throw Exception('Server Error');
     } catch (e) {
-      throw Exception('Connection Failed');
+      // FALLBACK: LOAD FROM LOCAL DB
+      debugPrint("API Error: Fetching local deposits...");
+      return await DatabaseHelper.instance.getLocalDeposits();
     }
   }
 
+  // --- UI BUILDER (UNCHANGED) ---
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -174,7 +236,6 @@ class _HomePageState extends State<HomePage> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           title: const Text('BANKOM', style: TextStyle(fontWeight: FontWeight.bold)),
-
           actions: [
             IconButton(
               icon: const Icon(Icons.logout_rounded, color: Color(0xFF5EEAD4)),
@@ -231,17 +292,13 @@ class _HomePageState extends State<HomePage> {
             child: CircularProgressIndicator(color: Color(0xFF5EEAD4)),
           );
         }
-        if (snapshot.hasError) {
-          return Center(
-            child: Text('Error: ${snapshot.error}',
-                style: const TextStyle(color: Colors.red)),
-          );
-        }
+        // NOTE: We generally won't hit "hasError" now because we catch errors and load from DB.
+        // But if DB is empty AND API fails, we might still have an empty list.
 
         final accounts = snapshot.data ?? [];
 
         if (accounts.isEmpty) {
-          return const Center(child: Text('No accounts found'));
+          return const Center(child: Text('No accounts found (Offline & No Cache)'));
         }
 
         return ListView(
@@ -343,15 +400,13 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
   Widget _buildLoansTab() {
     return FutureBuilder<List<Loan>>(
       future: _loansFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: Color(0xFF5EEAD4)));
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
         }
 
         final loans = snapshot.data ?? [];
@@ -365,7 +420,6 @@ class _HomePageState extends State<HomePage> {
           itemCount: loans.length,
           itemBuilder: (context, index) {
             final loan = loans[index];
-
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: GlassCard(
@@ -375,7 +429,6 @@ class _HomePageState extends State<HomePage> {
                     backgroundColor: Color(0xFF5EEAD4),
                     child: Icon(Icons.monetization_on, color: Colors.black),
                   ),
-                  // STUDY NOTE: Title shows the Loan Type and the Bank Name
                   title: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -384,12 +437,11 @@ class _HomePageState extends State<HomePage> {
                         style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                       Text(
-                        loan.bankname, // Now clearly visible under the title
+                        loan.bankname,
                         style: const TextStyle(color: Color(0xFF5EEAD4), fontSize: 12),
                       ),
                     ],
                   ),
-                  // STUDY NOTE: Subtitle now only shows the Original Total
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 4.0),
                     child: Text(
@@ -397,7 +449,6 @@ class _HomePageState extends State<HomePage> {
                       style: const TextStyle(color: Colors.white38, fontSize: 13),
                     ),
                   ),
-                  // STUDY NOTE: Trailing is the main focus - The Remaining Balance
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -433,10 +484,6 @@ class _HomePageState extends State<HomePage> {
           return const Center(child: CircularProgressIndicator(color: Color(0xFF5EEAD4)));
         }
 
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
-        }
-
         final cards = snapshot.data ?? [];
         if (cards.isEmpty) return const Center(child: Text('No cards found'));
 
@@ -445,7 +492,6 @@ class _HomePageState extends State<HomePage> {
           itemCount: cards.length,
           itemBuilder: (context, index) {
             final card = cards[index];
-
             return Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: GestureDetector(
@@ -468,7 +514,6 @@ class _HomePageState extends State<HomePage> {
                           child: const Icon(Icons.credit_card, color: Colors.black),
                         ),
                         const SizedBox(width: 20),
-
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,7 +534,6 @@ class _HomePageState extends State<HomePage> {
                             ],
                           ),
                         ),
-
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -521,16 +565,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildDepositsTab() {
     return FutureBuilder<List<Deposits>>(
       future: _depositsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: Colors.white));
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
         }
 
         final deposits = snapshot.data ?? [];
@@ -544,7 +584,6 @@ class _HomePageState extends State<HomePage> {
           itemCount: deposits.length,
           itemBuilder: (context, index) {
             final deposit = deposits[index];
-
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: GlassCard(
@@ -578,7 +617,6 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
-
 
   Widget _buildPlaceholder(String title) {
     return Center(child: Text('$title feature coming soon', style: const TextStyle(color: Colors.grey)));

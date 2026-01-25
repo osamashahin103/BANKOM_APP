@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../database_helper.dart';
+
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -19,32 +21,48 @@ class _LoginPageState extends State<LoginPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
 
-    try {
-      // Simulating API latency
-      await Future.delayed(const Duration(seconds: 2));
 
-      if (_emailController.text == 'test@example.com' && _passwordController.text == '123456') {
+    try {
+      if (_emailController.text.trim() == 'admin@bankom.com' &&
+          _passwordController.text.trim() == 'admin123') {
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/admin');
+        }
+        return; // Stop here! Do not check the database.
+      }
+      // Check SQLite Database for the user
+      final user = await DatabaseHelper.instance.checkLogin(
+          _emailController.text,
+          _passwordController.text
+      );
+
+
+      if (user != null) {
+        // Login Success!
         if (mounted) Navigator.pushReplacementNamed(context, '/home');
       } else {
+        // Login Failed
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Invalid credentials'),
+              content: Text('Invalid email or password'),
               backgroundColor: Colors.redAccent,
             ),
           );
         }
       }
+    } catch (e) {
+      print("Login Error: $e");
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        // Using the same background strategy as your original
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -62,9 +80,9 @@ class _LoginPageState extends State<LoginPage> {
             child: Form(
               key: _formKey,
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center, // Fixed here
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Branding Section
+                  // --- BRANDING ---
                   const Icon(Icons.shield_rounded, size: 100, color: Color(0xFF5EEAD4)),
                   const SizedBox(height: 10),
                   const Text(
@@ -82,7 +100,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 40),
 
-                  // --- IMPLEMENTING THE HELPER HERE ---
+                  // --- INPUT FIELDS ---
                   _buildTextField(
                     controller: _emailController,
                     hint: 'Email Address',
@@ -92,6 +110,7 @@ class _LoginPageState extends State<LoginPage> {
 
                   const SizedBox(height: 20),
 
+                  // FIX 2: Password field is now correctly placed right after Email
                   _buildTextField(
                     controller: _passwordController,
                     hint: 'Password',
@@ -101,10 +120,10 @@ class _LoginPageState extends State<LoginPage> {
                     onToggleVisibility: () => setState(() => _obscure = !_obscure),
                     validator: (v) => (v != null && v.length >= 6) ? null : 'Password too short',
                   ),
-                  // ------------------------------------
 
                   const SizedBox(height: 30),
 
+                  // --- SIGN IN BUTTON ---
                   SizedBox(
                     width: double.infinity,
                     height: 55,
@@ -125,6 +144,22 @@ class _LoginPageState extends State<LoginPage> {
                           : const Text('SIGN IN', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                     ),
                   ),
+
+                  // Sign Up
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text("Don't have an account? ", style: TextStyle(color: Colors.white60)),
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, '/register'),
+                        child: const Text(
+                          "Sign Up",
+                          style: TextStyle(color: Color(0xFF5EEAD4), fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -134,7 +169,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // Improved Helper Widget
   Widget _buildTextField({
     required TextEditingController controller,
     required String hint,
@@ -163,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
         )
             : null,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05), // Glass effect
+        fillColor: Colors.white.withOpacity(0.05),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),

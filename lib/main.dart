@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'loginpage.dart';
 import 'pages/home_page.dart';
-import 'splash_page.dart';import 'admin/admin_dashboard.dart';
-
+import 'splash_page.dart';
+import 'admin/admin_dashboard.dart';
+import 'pages/register_page.dart';
 
 void main() {
   runApp(const BankomApp());
@@ -16,34 +17,33 @@ class BankomApp extends StatelessWidget {
     return MaterialApp(
       title: 'BANKOM',
       debugShowCheckedModeBanner: false,
+
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0F172A), // A deep navy-slate that pops with Cyan
+        scaffoldBackgroundColor: const Color(0xFF0F172A),
 
-        colorScheme: ColorScheme.dark(
-          primary: const Color(0xFF5EEAD4),    // Cyan
-          secondary: const Color(0xFF818CF8),  // Indigo
-          tertiary: const Color(0xFF22D3EE),   // Sky
-          surface: const Color(0xFF1E293B),    // Slate Surface
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF5EEAD4),    // Cyan
+          secondary: Color(0xFF818CF8),  // Indigo
+          tertiary: Color(0xFF22D3EE),   // Sky
+          surface: Color(0xFF1E293B),    // Slate Surface
         ),
 
-        // Updated TabBar to use the Cyan/Indigo theme
         tabBarTheme: const TabBarThemeData(
-          indicatorColor: Color(0xFF5EEAD4), // Cyan Indicator
+          indicatorColor: Color(0xFF5EEAD4),
           labelColor: Color(0xFF5EEAD4),
-          unselectedLabelColor: Color(0xFF94A3B8), // Muted Slate
+          unselectedLabelColor: Color(0xFF94A3B8),
           indicatorSize: TabBarIndicatorSize.label,
           labelStyle: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
         ),
 
-        // Glassy Cards with a hint of Indigo/Violet
         cardTheme: CardThemeData(
-          color: const Color(0xFF1E293B).withValues(alpha: 0.9),
+          color: const Color(0xFF1E293B).withOpacity(0.9), // Changed withValues to withOpacity for broader compatibility
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: const Color(0xFF818CF8).withValues(alpha: 0.2)), // Indigo border
+            side: BorderSide(color: const Color(0xFF818CF8).withOpacity(0.2)),
           ),
         ),
 
@@ -56,7 +56,7 @@ class BankomApp extends StatelessWidget {
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
-          actionsIconTheme: IconThemeData(color: Color(0xFF5EEAD4), size: 26), // Cyan Logout Icon
+          actionsIconTheme: IconThemeData(color: Color(0xFF5EEAD4), size: 26),
         ),
       ),
 
@@ -66,12 +66,8 @@ class BankomApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/home': (context) => const HomePage(),
         '/admin': (context) => const AdminDashboard(),
-        '/register': (context) => const Scaffold(
-          body: Center(child: Text('Register Page')),
-        ),
+        '/register': (context) => const RegisterPage(),
       },
-
-
     );
   }
 }
